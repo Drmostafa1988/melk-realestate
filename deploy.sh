@@ -9,7 +9,13 @@ echo ">>> Pulling latest code..."
 git pull origin main
 
 echo ">>> Installing PHP dependencies (no dev)..."
-composer install --no-dev --optimize-autoloader --no-interaction
+if [ -f "./composer.phar" ]; then
+    $PHP_BIN -d memory_limit=-1 ./composer.phar install --no-dev --optimize-autoloader --no-interaction
+elif [ -x "/opt/cpanel/composer/bin/composer" ]; then
+    $PHP_BIN -d memory_limit=-1 /opt/cpanel/composer/bin/composer install --no-dev --optimize-autoloader --no-interaction
+else
+    composer install --no-dev --optimize-autoloader --no-interaction
+fi
 
 echo ">>> Running additive migrations..."
 $PHP_BIN artisan migrate --force

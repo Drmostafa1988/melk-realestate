@@ -5,6 +5,7 @@
 /storage/*.key
 /storage/pail
 /vendor
+/composer.phar
 .env
 .env.backup
 .env.production
