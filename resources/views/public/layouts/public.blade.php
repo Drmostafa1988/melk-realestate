@@ -99,10 +99,17 @@
         <meta name="twitter:image" content="{{ $ogImage }}">
     @endif
 
-    {{-- Fonts: Cairo (Arabic) + Plus Jakarta Sans (English) --}}
+    {{-- Fonts: Locale-Specific Non-Blocking Google Font (Cairo for AR, Plus Jakarta Sans for EN) --}}
+    @php
+        $googleFontHref = $isRtl
+            ? 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap'
+            : 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap';
+    @endphp
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="{{ $googleFontHref }}">
+    <link href="{{ $googleFontHref }}" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="{{ $googleFontHref }}" rel="stylesheet"></noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 

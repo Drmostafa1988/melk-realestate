@@ -5,6 +5,12 @@
     $heroImageUrl = $heroImagePath !== '' ? \Illuminate\Support\Facades\Storage::disk('public')->url($heroImagePath) : null;
 @endphp
 
+@if($heroImageUrl)
+    @push('head')
+        <link rel="preload" as="image" href="{{ $heroImageUrl }}" fetchpriority="high">
+    @endpush
+@endif
+
 <section data-melk-section="hero" class="relative py-8 sm:py-10 lg:py-8 lg:min-h-[calc(100svh-69px)] flex items-center bg-melk-cream overflow-hidden">
     {{-- Whisper-Quiet Architectural Cream Canvas Ambience --}}
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -123,13 +129,16 @@
             </div>
 
             {{-- Photorealistic Architectural Residence Card + Luxury Hover Choreography --}}
-            <div class="lg:col-span-5 melk-card-reveal">
+            <div class="lg:col-span-5">
                 <div class="melk-hero-media group relative rounded-[1.75rem] overflow-hidden bg-melk-emerald p-5 sm:p-6 min-h-[380px] lg:min-h-[440px] flex flex-col justify-between shadow-[var(--shadow-melk-elevated)] border border-melk-emerald/15">
                     @if($heroImageUrl)
                         <img
                             src="{{ $heroImageUrl }}"
                             alt="{{ $cms->text('hero.title', $locale) }}"
+                            width="640"
+                            height="440"
                             fetchpriority="high"
+                            decoding="async"
                             class="melk-hero-media-img absolute inset-0 w-full h-full object-cover"
                         >
                         <div class="absolute inset-0 bg-gradient-to-t from-melk-emerald-dark/85 via-melk-emerald/25 to-melk-emerald-dark/45 transition-opacity duration-500 group-hover:opacity-90"></div>
