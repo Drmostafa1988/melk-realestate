@@ -1,13 +1,7 @@
 @php
     $user = auth()->user();
-    $roleName = $user?->getRoleNames()->first() ?? 'admin';
-    $roleLabels = [
-        'super_admin' => 'المدير العام',
-        'sales_manager' => 'مدير المبيعات',
-        'content_editor' => 'محرر محتوى',
-        'sales_agent' => 'مسؤول مبيعات',
-    ];
-    $roleLabel = $roleLabels[$roleName] ?? $roleName;
+    $roleName = $user?->getRoleNames()->first();
+    $roleLabel = \App\Services\RbacCatalog::labelForRole($roleName);
     $navItems = [
         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'label' => 'لوحة المتابعة', 'perm' => 'dashboard.view'],
         ['route' => 'admin.leads.index', 'match' => 'admin.leads.*', 'label' => 'العملاء المحتملين (CRM)', 'perm' => 'leads.view|leads.view_own'],
@@ -20,12 +14,12 @@
         ['route' => 'admin.testimonials.index', 'match' => 'admin.testimonials.*', 'label' => 'آراء العملاء (فيديو)', 'perm' => 'testimonials.manage'],
         ['route' => 'admin.faqs.index', 'match' => 'admin.faqs.*', 'label' => 'الأسئلة الشائعة', 'perm' => 'faqs.manage'],
         ['route' => 'admin.blog.index', 'match' => 'admin.blog.*', 'label' => 'المدونة والمقالات', 'perm' => 'blog.manage'],
-        ['route' => 'admin.seo.index', 'match' => 'admin.seo.*', 'label' => 'مركز SEO والتحويلات', 'perm' => 'settings.manage|content.manage'],
-        ['route' => 'admin.marketing.index', 'match' => 'admin.marketing.*', 'label' => 'التحليلات والتتبع (Pixels & CAPI)', 'perm' => 'settings.manage|leads.view'],
-        ['route' => 'admin.emails.index', 'match' => 'admin.emails.*', 'label' => 'مركز البريد والقوالب', 'perm' => 'settings.manage'],
+        ['route' => 'admin.seo.index', 'match' => 'admin.seo.*', 'label' => 'مركز SEO والتحويلات', 'perm' => 'seo.manage|settings.manage|content.manage'],
+        ['route' => 'admin.marketing.index', 'match' => 'admin.marketing.*', 'label' => 'التحليلات والتتبع (Pixels & CAPI)', 'perm' => 'marketing.manage|settings.manage|leads.view'],
+        ['route' => 'admin.emails.index', 'match' => 'admin.emails.*', 'label' => 'مركز البريد والقوالب', 'perm' => 'emails.manage|settings.manage'],
         ['route' => 'admin.notifications.index', 'match' => 'admin.notifications.*', 'label' => 'الإشعارات اللحظية', 'perm' => 'dashboard.view'],
         ['route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'label' => 'الإعدادات والتتبع واللوجو', 'perm' => 'settings.manage'],
-        ['route' => 'admin.users.index', 'match' => 'admin.users.*', 'label' => 'الفريق والصلاحيات', 'perm' => 'users.manage'],
+        ['route' => 'admin.users.index', 'match' => 'admin.users.*', 'label' => 'الفريق والأدوار والصلاحيات', 'perm' => 'users.manage'],
         ['route' => 'admin.audit-logs.index', 'match' => 'admin.audit-logs.*', 'label' => 'سجل النشاط', 'perm' => 'audit.view'],
     ];
     $initialUnreadCount = 0;

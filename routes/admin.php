@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\PortalMemberController;
 use App\Http\Controllers\Admin\PortalUnionController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TestimonialController;
@@ -183,7 +184,7 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
         });
 
         // Enterprise SEO Hub, Sitemap, Robots.txt & 301/410 Redirects
-        Route::middleware('permission:settings.manage|content.manage')->group(function (): void {
+        Route::middleware('permission:seo.manage|settings.manage|content.manage')->group(function (): void {
             Route::get('/seo', [SeoController::class, 'index'])->name('seo.index');
             Route::put('/seo/global', [SeoController::class, 'updateGlobal'])->name('seo.update-global');
             Route::put('/seo/pages', [SeoController::class, 'updatePages'])->name('seo.update-pages');
@@ -195,7 +196,7 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
         });
 
         // Dynamic Email Configuration, Templates Studio, Campaigns & Delivery Logs (Zero .env Edits)
-        Route::middleware('permission:settings.manage')->prefix('emails')->name('emails.')->group(function (): void {
+        Route::middleware('permission:emails.manage|settings.manage')->prefix('emails')->name('emails.')->group(function (): void {
             Route::get('/', [EmailHubController::class, 'index'])->name('index');
             Route::put('/config', [EmailHubController::class, 'updateConfig'])->name('config.update');
             Route::post('/test', [EmailHubController::class, 'sendTest'])->name('test');
@@ -209,16 +210,16 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
         // Marketing Analytics, Scroll/Section Tracking & Meta Conversions API (CAPI)
         Route::prefix('marketing')->name('marketing.')->group(function (): void {
             Route::get('/', [MarketingController::class, 'index'])
-                ->middleware('permission:settings.manage|leads.view')
+                ->middleware('permission:marketing.manage|settings.manage|leads.view')
                 ->name('index');
             Route::put('/config', [MarketingController::class, 'updateConfig'])
-                ->middleware('permission:settings.manage')
+                ->middleware('permission:marketing.manage|settings.manage')
                 ->name('config.update');
             Route::post('/capi/test', [MarketingController::class, 'sendTestCapi'])
-                ->middleware('permission:settings.manage')
+                ->middleware('permission:marketing.manage|settings.manage')
                 ->name('capi.test');
             Route::delete('/reset', [MarketingController::class, 'resetAnalytics'])
-                ->middleware('permission:settings.manage')
+                ->middleware('permission:marketing.manage|settings.manage')
                 ->name('reset');
         });
 
@@ -228,13 +229,17 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
             Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         });
 
-        // Team & RBAC Users
+        // Team, Dynamic Roles & Permissions Matrix (RBAC)
         Route::middleware('permission:users.manage')->group(function (): void {
             Route::get('/users', [UserController::class, 'index'])->name('users.index');
             Route::post('/users', [UserController::class, 'store'])->name('users.store');
             Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
             Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
             Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+            Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+            Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+            Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
         });
 
         // Immutable Audit Logs

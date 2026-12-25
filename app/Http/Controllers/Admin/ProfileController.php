@@ -28,17 +28,11 @@ final class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $roleLabels = [
-            'super_admin' => 'المدير العام (Super Admin)',
-            'sales_manager' => 'مدير المبيعات',
-            'content_editor' => 'محرر محتوى ومشاريع',
-            'sales_agent' => 'مسؤول مبيعات',
-        ];
-        $roleKey = $user->getRoleNames()->first() ?? 'admin';
+        $roleKey = $user->getRoleNames()->first();
 
         return view('admin.profile.edit', [
             'user' => $user,
-            'roleLabel' => $roleLabels[$roleKey] ?? $roleKey,
+            'roleLabel' => \App\Services\RbacCatalog::labelForRole($roleKey),
         ]);
     }
 

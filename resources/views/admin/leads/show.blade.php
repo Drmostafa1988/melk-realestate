@@ -76,7 +76,7 @@
                     <h2 class="text-base font-black text-melk-emerald">إرسال بريد إلكتروني / بروشور مشروع للعميل (يدوي)</h2>
                     <p class="text-xs text-melk-muted mt-0.5">يُرسل الرسالة بهوية «مِلك» الرسمية ويُسجّلها تلقائياً في سجل المتابعة أدناه.</p>
                 </div>
-                @if(auth()->user()->isSuperAdmin() || auth()->user()->can('settings.manage'))
+                @if(auth()->user()->isSuperAdmin() || auth()->user()->can('emails.manage') || auth()->user()->can('settings.manage'))
                     <a href="{{ route('admin.emails.index', ['tab' => 'templates']) }}" class="text-xs font-extrabold text-melk-emerald hover:underline">تعديل القوالب ←</a>
                 @endif
             </div>

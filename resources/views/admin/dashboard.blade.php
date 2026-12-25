@@ -57,7 +57,7 @@
                         @endif
                     </a>
                 @endif
-                @if($user->isSuperAdmin() || $user->can('settings.manage'))
+                @if($user->isSuperAdmin() || $user->can('emails.manage') || $user->can('settings.manage'))
                     <a href="{{ route('admin.emails.index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-extrabold transition">
                         <span>مركز البريد والقوالب</span>
                     </a>
