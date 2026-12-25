@@ -289,4 +289,55 @@ final class Phase7AccountGovernanceTest extends TestCase
         $this->assertTrue($superAdmin->fresh()->is_active);
         $this->assertSame('admin@melkrealestate.eg', $superAdmin->fresh()->email);
     }
+
+    public function test_owner_self_password_change_triggers_scoped_admin_notification_and_audit_log(): void
+    {
+        $superAdmin = User::query()->where('is_super_admin', true)->firstOrFail();
+        $agent = User::query()->where('email', 'sales.agent@melkrealestate.eg')->firstOrFail();
+
+        $member = PortalMember::query()->create([
+            'name' => 'م. سامح كامل',
+            'email' => 'sameh.owner@example.com',
+            'phone' => '01012349876',
+            'phone_normalized' => '201012349876',
+            'password' => 'TempPass@2026',
+            'must_change_password' => true,
+            'is_active' => true,
+        ]);
+
+        $newSecret = 'OwnerPrivate#2027';
+        $this->actingAs($member, 'member')
+            ->patch('/portal/password', [
+                'current_password' => 'TempPass@2026',
+                'password' => $newSecret,
+                'password_confirmation' => $newSecret,
+            ])
+            ->assertRedirect();
+
+        $member->refresh();
+        $this->assertFalse($member->must_change_password);
+        $this->assertTrue(Hash::check($newSecret, $member->password));
+
+        // Super Admin receives the live alert (without leaking the plaintext password!)
+        $notif = \App\Models\AdminNotification::query()
+            ->where('user_id', $superAdmin->id)
+            ->where('type', 'portal_password_changed')
+            ->first();
+        $this->assertNotNull($notif);
+        $this->assertStringContainsString('سامح كامل', $notif->title);
+        $this->assertStringNotContainsString($newSecret, $notif->body);
+
+        // Sales Agent (no portal.manage) does NOT receive this alert
+        $this->assertFalse(
+            \App\Models\AdminNotification::query()
+                ->where('user_id', $agent->id)
+                ->where('type', 'portal_password_changed')
+                ->exists()
+        );
+
+        // Immutable AuditLog recorded without plaintext password
+        $audit = AuditLog::query()->where('action', 'portal.member.password_changed_self')->first();
+        $this->assertNotNull($audit);
+        $this->assertStringNotContainsString($newSecret, json_encode($audit->new_values));
+    }
 }

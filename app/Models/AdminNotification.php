@@ -63,6 +63,9 @@ class AdminNotification extends Model
             'followup_due' => 'موعد متابعة',
             'email_failed' => 'تنبيه بريد',
             'security_login_alert' => 'تنبيه أمني',
+            'portal_issue_created' => 'موضوع جديد بالملاك',
+            'portal_issue_comment' => 'مشاركة باتحاد الملاك',
+            'portal_password_changed' => 'تحديث أمان مالك',
             default => 'إشعار',
         };
     }

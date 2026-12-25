@@ -14,6 +14,7 @@ use App\Models\ProjectMembership;
 use App\Models\ProjectUnion;
 use App\Models\ProjectUnionDocument;
 use App\Services\AdminNotificationService;
+use App\Services\AuditLogService;
 use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ final class DashboardController extends Controller
     public function __construct(
         private readonly SettingsService $settings,
         private readonly AdminNotificationService $notifications,
+        private readonly AuditLogService $audit,
     ) {}
 
     public function index(Request $request): View
@@ -229,6 +231,9 @@ final class DashboardController extends Controller
         ])->save();
 
         $request->session()->regenerate();
+
+        $this->notifications->notifyPortalMemberPasswordChanged($member, $request->ip());
+        $this->audit->record('portal.member.password_changed_self', $member, null, ['ip' => $request->ip()]);
 
         return back()->with('portal_success', $isEn
             ? 'Your password has been updated securely.'

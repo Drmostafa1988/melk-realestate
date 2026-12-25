@@ -222,6 +222,38 @@ final class AdminNotificationService
         }
     }
 
+    public function notifyPortalMemberPasswordChanged(PortalMember $member, ?string $ipAddress = null): void
+    {
+        if (! Schema::hasTable('admin_notifications')) {
+            return;
+        }
+
+        $recipients = User::query()
+            ->active()
+            ->get()
+            ->filter(static fn (User $u): bool => $u->isSuperAdmin() || $u->can('portal.manage'));
+
+        $actionUrl = \Illuminate\Support\Facades\Route::has('admin.portal.members.index')
+            ? route('admin.portal.members.index', ['q' => $member->phone])
+            : route('admin.dashboard');
+
+        $loginId = $member->email ?: $member->phone;
+
+        foreach ($recipients as $admin) {
+            $this->createFor($admin, [
+                'type' => 'portal_password_changed',
+                'severity' => 'info',
+                'title' => "تحديث كلمة مرور المالك: {$member->name}",
+                'body' => "قام المالك ({$member->name} — {$loginId}) بتحديث كلمة المرور الخاصة بحسابه من داخل بوابة الملاك بنجاح.",
+                'action_url' => $actionUrl,
+                'action_label' => 'عرض حساب المالك',
+                'entity_type' => 'portal_member',
+                'entity_id' => $member->id,
+                'meta_json' => ['member_id' => $member->id, 'ip' => $ipAddress],
+            ]);
+        }
+    }
+
     public function recordFailedLoginAttempt(string $email, ?string $ipAddress): void
     {
         if (! Schema::hasTable('admin_notifications')) {
