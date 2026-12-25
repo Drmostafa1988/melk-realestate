@@ -459,7 +459,7 @@
         // Unified Melk-Branded SweetAlert2 for Admin Flash Messages (Stays Open Until User Clicks OK)
         document.addEventListener('DOMContentLoaded', () => {
             if (!window.MelkSwal) return;
-            @if(session('success'))
+            @if(session('success') && !session('portal_credentials_flash'))
                 window.MelkSwal.success('تم التنفيذ بنجاح', @js((string) session('success')));
             @elseif($errors->any())
                 window.MelkSwal.error('يرجى مراجعة البيانات', @js(implode("\n", $errors->all())));

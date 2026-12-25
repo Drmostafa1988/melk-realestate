@@ -295,7 +295,7 @@
                 </button>
             </div>
 
-            <form method="POST" :action="editAction" class="p-6 space-y-4 overflow-y-auto">
+            <form method="POST" :action="editAction" class="p-4 sm:p-5 space-y-3 overflow-y-auto melk-clean-scroll">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="sync_direct_permissions" value="1">

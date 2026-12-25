@@ -304,6 +304,36 @@
     width: 0;
 }
 
+/* Ultra-Clean Brand Scrollbar for Light Admin Modals (Zero Ugly Gray Windows Track) */
+.melk-clean-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(18, 65, 45, 0.24) transparent;
+}
+
+.melk-clean-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+.melk-clean-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.melk-clean-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(18, 65, 45, 0.22);
+    border-radius: 9999px;
+}
+
+.melk-clean-scroll:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(18, 65, 45, 0.45);
+}
+
+.melk-clean-scroll::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+}
+
 /* Subtle Architectural Micro-Pulse for Interactive Accordion '+' Trigger */
 @keyframes melkPlusBreath {
     0%, 100% {

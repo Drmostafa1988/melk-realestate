@@ -75,11 +75,22 @@
         confirmArchive(formEl, name) {
             if (window.MelkSwal) {
                 window.MelkSwal.confirm(
-                    'أرشفة وإيقاف حساب المالك؟',
-                    'سيتم إيقاف حساب (' + name + ') ومنعه من دخول بوابة الملاك مع الاحتفاظ بسجلاته المالية.',
+                    'أرشفة وإخفاء حساب المالك؟',
+                    'سيتم إيقاف حساب (' + name + ') وإخفاؤه من قائمة الملاك النشطين (للعميل المنسحب نهائياً)، مع الاحتفاظ بسجلاته المالية في الأرشيف. أما لو أردت إيقافه مؤقتاً مع إبقائه ظاهراً فاستخدم زر «إيقاف / حظر».',
                     { confirmText: 'نعم، أرشفة الحساب', cancelText: 'إلغاء' }
                 ).then((res) => { if (res.isConfirmed) formEl.submit(); });
             } else if (confirm('أرشفة وإيقاف حساب المالك؟')) {
+                formEl.submit();
+            }
+        },
+        confirmResetPassword(formEl, name) {
+            if (window.MelkSwal) {
+                window.MelkSwal.confirm(
+                    'إصدار كلمة مرور جديدة للمالك؟',
+                    'سيتم استبدال كلمة مرور (' + name + ') بكلمة مرور مؤقتة جديدة فوراً، وستظهر لك نافذة فيها الباسورد الجديد وزرار إرسال مباشر عبر واتساب.',
+                    { confirmText: 'نعم، إصدار باسورد جديد', cancelText: 'إلغاء' }
+                ).then((res) => { if (res.isConfirmed) formEl.submit(); });
+            } else if (confirm('إصدار كلمة مرور جديدة للمالك؟')) {
                 formEl.submit();
             }
         }
@@ -324,10 +335,10 @@
                                     @endif
 
                                     {{-- 1-Click Auto Password Reset + WhatsApp/Email --}}
-                                    <form method="POST" action="{{ route('admin.portal.members.reset-password', $member) }}" class="inline">
+                                    <form method="POST" action="{{ route('admin.portal.members.reset-password', $member) }}" @submit.prevent="confirmResetPassword($el, @js($member->name))" class="inline">
                                         @csrf
-                                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-melk-sage text-melk-emerald hover:bg-melk-emerald hover:text-white text-[11px] font-extrabold transition cursor-pointer" title="توليد كلمة مرور عشوائية وإظهار رسالة واتساب وإرسال الإيميل">
-                                            إصدار تلقائي
+                                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-melk-sage text-melk-emerald hover:bg-melk-emerald hover:text-white text-[11px] font-extrabold transition cursor-pointer" title="توليد كلمة مرور جديدة وفتح نافذة تسليمها عبر واتساب">
+                                            باسورد + واتساب
                                         </button>
                                     </form>
 
@@ -356,57 +367,60 @@
         @endif
     </div>
 
-    {{-- ==================== MODAL 1: FULL OWNER EDIT & CREDENTIALS MODAL ==================== --}}
+    {{-- ==================== MODAL 1: FULL OWNER EDIT & CREDENTIALS MODAL (Compact, Zero Ugly Scrollbar) ==================== --}}
     <div
         x-show="editModalOpen"
         x-cloak
         x-transition.opacity
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-xs"
         @click.self="editModalOpen = false"
     >
-        <div class="w-full max-w-2xl rounded-3xl bg-white border border-melk-sand shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div class="px-6 py-4 bg-melk-emerald text-white flex items-center justify-between gap-3 shrink-0">
-                <div>
-                    <h3 class="text-base font-black">تعديل حساب المالك وبيانات الدخول</h3>
-                    <p class="text-xs text-melk-pistachio/90 mt-0.5" x-text="editForm.name"></p>
+        <div class="w-full max-w-3xl rounded-3xl bg-white border border-melk-sand shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
+            <div class="px-5 py-3.5 bg-melk-emerald text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <h3 class="text-sm sm:text-base font-black shrink-0">تعديل حساب المالك وبيانات الدخول</h3>
+                    <span class="text-xs text-melk-pistachio/90 truncate hidden sm:inline" x-text="'— ' + editForm.name"></span>
                 </div>
-                <button type="button" @click="editModalOpen = false" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer" aria-label="إغلاق">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                <button type="button" @click="editModalOpen = false" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0" aria-label="إغلاق">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <form method="POST" :action="editAction" class="p-6 space-y-4 overflow-y-auto">
+            <form method="POST" :action="editAction" class="p-4 sm:p-5 space-y-3 overflow-y-auto melk-clean-scroll">
                 @csrf
                 @method('PUT')
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-extrabold mb-1.5">اسم المالك بالكامل *</label>
-                        <input type="text" name="name" required x-model="editForm.name" class="w-full min-h-[42px] px-3.5 rounded-xl border border-melk-sand bg-melk-alabaster focus:bg-white focus:border-melk-emerald outline-none text-sm font-semibold">
+                        <label class="block text-[11px] font-extrabold mb-1">اسم المالك بالكامل *</label>
+                        <input type="text" name="name" required x-model="editForm.name" class="w-full min-h-[38px] px-3 rounded-xl border border-melk-sand bg-melk-alabaster focus:bg-white focus:border-melk-emerald outline-none text-sm font-semibold">
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold mb-1.5">رقم الموبايل (دخول + واتساب) *</label>
-                        <input type="text" dir="ltr" name="phone" required x-model="editForm.phone" class="w-full min-h-[42px] px-3.5 rounded-xl border border-melk-sand bg-melk-alabaster focus:bg-white focus:border-melk-emerald outline-none text-sm font-semibold text-left">
+                        <label class="block text-[11px] font-extrabold mb-1">رقم الموبايل (دخول + واتساب) *</label>
+                        <input type="text" dir="ltr" name="phone" required x-model="editForm.phone" class="w-full min-h-[38px] px-3 rounded-xl border border-melk-sand bg-melk-alabaster focus:bg-white focus:border-melk-emerald outline-none text-sm font-semibold text-left">
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold mb-1.5">البريد الإلكتروني (اسم المستخدم)</label>
-                        <input type="email" dir="ltr" name="email" x-model="editForm.email" placeholder="owner@example.com" class="w-full min-h-[42px] px-3.5 rounded-xl border border-melk-sand bg-melk-alabaster focus:bg-white focus:border-melk-emerald outline-none text-sm font-semibold text-left">
+                        <label class="block text-[11px] font-extrabold mb-1">البريد الإلكتروني (اسم المستخدم)</label>
+                        <input type="email" dir="ltr" name="email" x-model="editForm.email" placeholder="owner@example.com" class="w-full min-h-[38px] px-3 rounded-xl border border-melk-sand bg-melk-alabaster focus:bg-white focus:border-melk-emerald outline-none text-sm font-semibold text-left">
                     </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-extrabold mb-1.5">لغة البوابة المفضلة</label>
-                        <select name="preferred_locale" x-model="editForm.preferred_locale" class="w-full min-h-[42px] px-3 rounded-xl border border-melk-sand bg-melk-alabaster text-sm font-bold">
+                        <label class="block text-[11px] font-extrabold mb-1">لغة البوابة المفضلة</label>
+                        <select name="preferred_locale" x-model="editForm.preferred_locale" class="w-full min-h-[38px] px-3 rounded-xl border border-melk-sand bg-melk-alabaster text-sm font-bold">
                             <option value="ar">العربية</option>
                             <option value="en">English</option>
                         </select>
                     </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-extrabold mb-1.5">الرقم القومي (اختياري / مقنّع)</label>
-                        <input type="text" dir="ltr" name="national_id_masked" x-model="editForm.national_id_masked" placeholder="298•••••••••••" class="w-full min-h-[42px] px-3.5 rounded-xl border border-melk-sand bg-melk-alabaster text-sm text-left">
+                    <div>
+                        <label class="block text-[11px] font-extrabold mb-1">الرقم القومي (اختياري / مقنّع)</label>
+                        <input type="text" dir="ltr" name="national_id_masked" x-model="editForm.national_id_masked" placeholder="298•••••••••••" class="w-full min-h-[38px] px-3 rounded-xl border border-melk-sand bg-melk-alabaster text-sm text-left">
                     </div>
                 </div>
 
                 {{-- Direct Password Override Box --}}
-                <div class="rounded-2xl bg-melk-sage/55 border border-melk-sage-border p-4 space-y-3">
+                <div class="rounded-2xl bg-melk-sage/55 border border-melk-sage-border p-3.5 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label class="text-xs font-black text-melk-emerald">تعيين كلمة مرور جديدة مباشرة (اختياري)</label>
                         <button type="button" @click="generatePassword()" class="px-3 py-1 rounded-lg bg-melk-emerald text-white text-[11px] font-extrabold hover:bg-melk-emerald-dark transition cursor-pointer">
@@ -421,7 +435,7 @@
                             x-model="editForm.password"
                             autocomplete="new-password"
                             placeholder="اتركه فارغاً للإبقاء على كلمة المرور الحالية"
-                            class="w-full min-h-[42px] px-3.5 pe-11 rounded-xl border border-melk-sand bg-white text-sm text-left outline-none focus:border-melk-emerald"
+                            class="w-full min-h-[38px] px-3 pe-10 rounded-xl border border-melk-sand bg-white text-sm text-left outline-none focus:border-melk-emerald"
                         >
                         <button type="button" @click="showEditPassword = !showEditPassword" class="absolute inset-y-0 end-0 px-3 text-melk-muted hover:text-melk-emerald cursor-pointer" aria-label="إظهار">
                             <svg x-show="!showEditPassword" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
@@ -441,7 +455,7 @@
                 </div>
 
                 {{-- Account Activation + Block Reason Box --}}
-                <div class="rounded-2xl border p-4 space-y-3" :class="editForm.is_active ? 'bg-melk-alabaster border-melk-sand' : 'bg-rose-50/70 border-rose-200'">
+                <div class="rounded-2xl border p-3.5 space-y-2.5" :class="editForm.is_active ? 'bg-melk-alabaster border-melk-sand' : 'bg-rose-50/70 border-rose-200'">
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <p class="text-xs font-black" :class="editForm.is_active ? 'text-melk-emerald' : 'text-rose-700'">حالة الحساب في بوابة الملاك</p>
@@ -455,14 +469,14 @@
                     </div>
 
                     <div x-show="!editForm.is_active" x-cloak x-transition>
-                        <label class="block text-xs font-extrabold text-rose-800 mb-1">تعليق / سبب الإيقاف (داخلي للإدارة فقط)</label>
-                        <textarea name="deactivation_reason" rows="2" x-model="editForm.deactivation_reason" placeholder="اكتب سبب إيقاف أو حظر حساب المالك..." class="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 bg-white text-sm outline-none focus:border-rose-400"></textarea>
+                        <label class="block text-[11px] font-extrabold text-rose-800 mb-1">تعليق / سبب الإيقاف (داخلي للإدارة فقط)</label>
+                        <textarea name="deactivation_reason" rows="2" x-model="editForm.deactivation_reason" placeholder="اكتب سبب إيقاف أو حظر حساب المالك..." class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white text-sm outline-none focus:border-rose-400"></textarea>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-melk-cream">
-                    <button type="button" @click="editModalOpen = false" class="min-h-[42px] px-5 rounded-xl bg-melk-cream text-melk-ink text-xs font-extrabold cursor-pointer">إلغاء</button>
-                    <button type="submit" class="min-h-[42px] px-7 rounded-xl bg-melk-emerald hover:bg-melk-emerald-dark text-white text-xs font-black cursor-pointer">حفظ التعديلات</button>
+                    <button type="button" @click="editModalOpen = false" class="min-h-[40px] px-5 rounded-xl bg-melk-cream text-melk-ink text-xs font-extrabold cursor-pointer">إلغاء</button>
+                    <button type="submit" class="min-h-[40px] px-7 rounded-xl bg-melk-emerald hover:bg-melk-emerald-dark text-white text-xs font-black cursor-pointer">حفظ التعديلات</button>
                 </div>
             </form>
         </div>

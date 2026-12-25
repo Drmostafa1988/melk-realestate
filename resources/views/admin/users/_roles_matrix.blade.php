@@ -373,7 +373,7 @@
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('admin.roles.store') }}" class="p-6 space-y-5 overflow-y-auto">
+            <form method="POST" action="{{ route('admin.roles.store') }}" class="p-5 space-y-4 overflow-y-auto melk-clean-scroll">
                 @csrf
 
                 {{-- Smart Role Quick Templates --}}
