@@ -82,34 +82,34 @@
                 </div>
             </div>
 
-            {{-- Right Column (7 cols): Locked-Height Flagship Live Co-Owners Portal Console (Zero Layout Shift!) --}}
+            {{-- Right Column (7 cols): Locked-Height Flagship Live Co-Owners Portal Console (Zero Layout Shift & 100% Mobile Responsive!) --}}
             <div
                 x-data="{ previewTab: 'bank' }"
-                class="lg:col-span-7 rounded-[1.5rem] bg-melk-cream text-melk-ink p-4 sm:p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.48)] border border-melk-pistachio/50 relative overflow-hidden"
+                class="lg:col-span-7 min-w-0 w-full rounded-[1.5rem] bg-melk-cream text-melk-ink p-3.5 sm:p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.48)] border border-melk-pistachio/50 relative overflow-hidden"
             >
                 <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-melk-emerald via-melk-pistachio to-melk-emerald" aria-hidden="true"></div>
 
                 {{-- Console Header + Tab Switcher --}}
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-melk-sand">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-melk-emerald text-melk-pistachio flex items-center justify-center font-black text-[11px] shrink-0">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-melk-sand">
+                    <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-melk-emerald text-melk-pistachio flex items-center justify-center font-black text-[11px] shrink-0 mt-0.5 sm:mt-0">
                             مِلك
                         </div>
                         <div class="min-w-0">
-                            <p class="text-xs sm:text-sm font-black text-melk-emerald truncate">
+                            <p class="text-xs sm:text-sm font-black text-melk-emerald leading-snug sm:truncate">
                                 {{ $isRtl ? 'بوابة الملاك المباشرة — نموذج برج وادي النيل' : 'Live Co-Owners Portal — Wadi El-Nile Preview' }}
                             </p>
-                            <p class="text-[10px] sm:text-[11px] text-melk-muted font-semibold truncate">
+                            <p class="text-[10.5px] sm:text-[11px] text-melk-muted font-semibold leading-snug sm:truncate">
                                 {{ $isRtl ? 'اتحاد ملاك (10 شركاء) • حساب بنكي مستقل ومراقب حسابات' : 'Owners Union (10 Co-Owners) • Independent Audited Escrow' }}
                             </p>
                         </div>
                     </div>
 
-                    <div class="p-1 rounded-xl bg-white border border-melk-sand/90 inline-flex gap-1">
+                    <div class="p-1 rounded-xl bg-white border border-melk-sand/90 grid grid-cols-3 sm:inline-flex gap-1 w-full sm:w-auto shrink-0">
                         <button
                             type="button"
                             @click="previewTab = 'bank'"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer"
+                            class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-center leading-tight"
                             :class="previewTab === 'bank' ? 'bg-melk-emerald text-white' : 'text-melk-ink/80 hover:bg-melk-cream'"
                         >
                             {{ $isRtl ? 'الحساب البنكي' : 'Escrow' }}
@@ -117,7 +117,7 @@
                         <button
                             type="button"
                             @click="previewTab = 'stages'"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer"
+                            class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-center leading-tight"
                             :class="previewTab === 'stages' ? 'bg-melk-emerald text-white' : 'text-melk-ink/80 hover:bg-melk-cream'"
                         >
                             {{ $isRtl ? 'مراحل البناء' : 'Stages' }}
@@ -125,7 +125,7 @@
                         <button
                             type="button"
                             @click="previewTab = 'issues'"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer"
+                            class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-center leading-tight"
                             :class="previewTab === 'issues' ? 'bg-melk-emerald text-white' : 'text-melk-ink/80 hover:bg-melk-cream'"
                         >
                             {{ $isRtl ? 'المشاكل والحلول' : 'Union Board' }}
@@ -133,38 +133,38 @@
                     </div>
                 </div>
 
-                {{-- Locked-Height Stacked Grid Stage (All 3 Panels Share Exact Same Grid Cell -> ZERO Height Jump!) --}}
-                <div class="mt-3 grid">
+                {{-- Locked-Height Stacked Grid Stage (grid-cols-1 + min-w-0 Prevents Any Mobile Overflow While Keeping ZERO Height Jump!) --}}
+                <div class="mt-3 grid grid-cols-1">
                     {{-- Tab 1: Bank Account Ledger Preview --}}
                     <div
-                        class="col-start-1 row-start-1 space-y-2.5 transition-opacity duration-200"
+                        class="col-start-1 row-start-1 min-w-0 w-full space-y-2.5 transition-opacity duration-200"
                         :class="previewTab === 'bank' ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none select-none z-0'"
                         :aria-hidden="previewTab !== 'bank'"
                     >
-                        <div class="grid grid-cols-3 gap-2">
-                            <div class="rounded-xl bg-white p-2.5 border border-melk-sand/85">
-                                <p class="text-[10px] font-bold text-melk-muted">{{ $isRtl ? 'إجمالي حساب المشروع' : 'Total Pool' }}</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <div class="min-w-0 rounded-xl bg-white p-2.5 border border-melk-sand/85">
+                                <p class="text-[10px] font-bold text-melk-muted leading-snug">{{ $isRtl ? 'إجمالي حساب المشروع' : 'Total Pool' }}</p>
                                 <p class="mt-0.5 text-xs sm:text-sm font-black text-melk-emerald tabular-nums">10,000,000 <span class="text-[10px] font-bold text-melk-muted">{{ __('currency_egp') }}</span></p>
                             </div>
-                            <div class="rounded-xl bg-white p-2.5 border border-melk-sand/85">
-                                <p class="text-[10px] font-bold text-melk-muted">{{ $isRtl ? 'المنصرف بمستخلصات' : 'Audited Spent' }}</p>
+                            <div class="min-w-0 rounded-xl bg-white p-2.5 border border-melk-sand/85">
+                                <p class="text-[10px] font-bold text-melk-muted leading-snug">{{ $isRtl ? 'المنصرف بمستخلصات' : 'Audited Spent' }}</p>
                                 <p class="mt-0.5 text-xs sm:text-sm font-black text-melk-terracotta tabular-nums">3,000,000 <span class="text-[10px] font-bold text-melk-muted">(30%)</span></p>
                             </div>
-                            <div class="rounded-xl bg-melk-sage/80 p-2.5 border border-melk-sage-border">
-                                <p class="text-[10px] font-extrabold text-melk-emerald">{{ $isRtl ? 'المتبقي في البنك' : 'Cash Left' }}</p>
-                                <p class="mt-0.5 text-xs sm:text-sm font-black text-melk-emerald tabular-nums">7,000,000 <span class="text-[10px] font-bold">{{ __('currency_egp') }}</span></p>
+                            <div class="col-span-2 sm:col-span-1 min-w-0 rounded-xl bg-melk-sage/80 p-2.5 border border-melk-sage-border flex sm:block items-center justify-between gap-2">
+                                <p class="text-[10px] font-extrabold text-melk-emerald leading-snug">{{ $isRtl ? 'المتبقي في البنك' : 'Cash Left' }}</p>
+                                <p class="sm:mt-0.5 text-xs sm:text-sm font-black text-melk-emerald tabular-nums">7,000,000 <span class="text-[10px] font-bold">{{ __('currency_egp') }}</span></p>
                             </div>
                         </div>
 
-                        <div class="rounded-xl bg-white px-3.5 py-1.5 border border-melk-sand/85 divide-y divide-melk-cream">
+                        <div class="rounded-xl bg-white px-3 sm:px-3.5 py-1.5 border border-melk-sand/85 divide-y divide-melk-cream">
                             @foreach([
                                 ['title_ar' => 'المرحلة 1 — سداد ثمن قطعة الأرض والتسجيل', 'title_en' => 'Stage 1 — Land Acquisition & Deed', 'amount' => '1,500,000', 'tag_ar' => 'مُعتمد', 'tag_en' => 'Audited'],
                                 ['title_ar' => 'المرحلة 2 — أعمال الحفر والجسات والأساسات', 'title_en' => 'Stage 2 — Excavation & Foundations', 'amount' => '850,000', 'tag_ar' => 'مُعتمد', 'tag_en' => 'Audited'],
                                 ['title_ar' => 'المرحلة 3 — صب خرسانة وأعمدة الدور الأول', 'title_en' => 'Stage 3 — First Floor Concrete', 'amount' => '650,000', 'tag_ar' => 'جاري', 'tag_en' => 'Active'],
                             ] as $row)
-                                <div class="flex items-center justify-between gap-2 text-xs py-2">
-                                    <p class="font-bold text-melk-ink truncate">{{ $isRtl ? $row['title_ar'] : $row['title_en'] }}</p>
-                                    <div class="flex items-center gap-2 shrink-0">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 text-xs py-2.5 sm:py-2 min-w-0">
+                                    <p class="font-bold text-melk-ink leading-snug sm:truncate min-w-0">{{ $isRtl ? $row['title_ar'] : $row['title_en'] }}</p>
+                                    <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                                         <span class="font-black text-melk-emerald tabular-nums">{{ $row['amount'] }} {{ __('currency_egp') }}</span>
                                         <span class="px-2 py-0.5 rounded-full bg-melk-sage text-melk-emerald text-[10px] font-extrabold">{{ $isRtl ? $row['tag_ar'] : $row['tag_en'] }}</span>
                                     </div>
@@ -175,7 +175,7 @@
 
                     {{-- Tab 2: Live Construction Stages Preview --}}
                     <div
-                        class="col-start-1 row-start-1 space-y-2 transition-opacity duration-200"
+                        class="col-start-1 row-start-1 min-w-0 w-full space-y-2 transition-opacity duration-200"
                         :class="previewTab === 'stages' ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none select-none z-0'"
                         :aria-hidden="previewTab !== 'stages'"
                     >
@@ -185,9 +185,9 @@
                             ['ar' => 'أعمدة وسقف الدور الأول + صور وفيديو الموقع', 'en' => 'First Floor Structure + Site Media', 'pct' => 65, 'status_ar' => 'جاري التنفيذ', 'status_en' => 'Active'],
                             ['ar' => 'الأدوار المتكررة والواجهات والتشطيبات', 'en' => 'Upper Floors, Facade & Handover', 'pct' => 0, 'status_ar' => 'قادمة', 'status_en' => 'Upcoming'],
                         ] as $st)
-                            <div class="rounded-xl bg-white px-3.5 py-2 border border-melk-sand/85">
-                                <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
-                                    <span class="text-melk-ink truncate">{{ $isRtl ? $st['ar'] : $st['en'] }}</span>
+                            <div class="rounded-xl bg-white px-3 sm:px-3.5 py-2.5 sm:py-2 border border-melk-sand/85 min-w-0">
+                                <div class="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-1.5 sm:gap-2 text-xs font-extrabold min-w-0">
+                                    <span class="text-melk-ink leading-snug sm:truncate min-w-0">{{ $isRtl ? $st['ar'] : $st['en'] }}</span>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] shrink-0 {{ $st['pct'] === 100 ? 'bg-melk-pistachio text-melk-emerald' : ($st['pct'] > 0 ? 'bg-melk-emerald text-white' : 'bg-melk-cream text-melk-muted') }}">
                                         {{ $isRtl ? $st['status_ar'] : $st['status_en'] }} • {{ $st['pct'] }}%
                                     </span>
@@ -201,28 +201,28 @@
 
                     {{-- Tab 3: Union Issues & Collaborative Solutions Preview --}}
                     <div
-                        class="col-start-1 row-start-1 space-y-2.5 transition-opacity duration-200"
+                        class="col-start-1 row-start-1 min-w-0 w-full space-y-2.5 transition-opacity duration-200"
                         :class="previewTab === 'issues' ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none select-none z-0'"
                         :aria-hidden="previewTab !== 'issues'"
                     >
-                        <div class="rounded-xl bg-white p-3.5 border border-melk-sand/85 space-y-1.5">
-                            <div class="flex items-center justify-between gap-2">
+                        <div class="rounded-xl bg-white p-3 sm:p-3.5 border border-melk-sand/85 space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">{{ $isRtl ? 'قيد التشاور مع الشركاء' : 'Open Union Discussion' }}</span>
                                 <span class="text-[10px] font-bold text-melk-muted">{{ $isRtl ? '8 مشاركات من الملاك' : '8 Co-Owner Replies' }}</span>
                             </div>
-                            <p class="text-xs sm:text-sm font-black text-melk-emerald">
+                            <p class="text-xs sm:text-sm font-black text-melk-emerald leading-snug">
                                 {{ $isRtl ? 'اختيار نوع المصعد الكهربائي وعروض الموردين المعتمدة' : 'Selecting Elevator Vendor & Comparing Direct Cost Quotes' }}
                             </p>
                             <p class="text-xs text-melk-muted leading-relaxed">
                                 {{ $isRtl ? 'تم رفع 3 عروض أسعار مباشرة من المصانع بدون وسطاء للمقارنة والتصويت بين أعضاء اتحاد الملاك.' : '3 direct factory quotes uploaded for transparent comparison and voting among all 10 union co-owners.' }}
                             </p>
                         </div>
-                        <div class="rounded-xl bg-melk-sage/65 p-3.5 border border-melk-sage-border space-y-1">
-                            <div class="flex items-center justify-between gap-2">
+                        <div class="rounded-xl bg-melk-sage/65 p-3 sm:p-3.5 border border-melk-sage-border space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <span class="px-2.5 py-0.5 rounded-full bg-melk-emerald text-melk-pistachio text-[10px] font-black">{{ $isRtl ? 'تم الاتفاق والحل' : 'Resolved Together' }}</span>
                                 <span class="text-[10px] font-bold text-melk-emerald">{{ $isRtl ? 'توفير إضافي 140,000 ج.م' : '140,000 EGP Extra Saved' }}</span>
                             </div>
-                            <p class="text-xs sm:text-sm font-black text-melk-ink">
+                            <p class="text-xs sm:text-sm font-black text-melk-ink leading-snug">
                                 {{ $isRtl ? 'التعاقد المباشر على حديد التسليح بسعر المصنع للمرحلتين 2 و 3' : 'Direct Factory Steel Bulk Procurement for Stages 2 & 3' }}
                             </p>
                         </div>
@@ -230,9 +230,9 @@
                 </div>
 
                 {{-- Crisp Bottom Status Bar --}}
-                <div class="mt-3 pt-2.5 border-t border-melk-sand flex items-center justify-between gap-2 text-[11px] font-bold text-melk-muted">
+                <div class="mt-3 pt-2.5 border-t border-melk-sand flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-melk-muted">
                     <span>{{ $isRtl ? 'نموذج حي — يستلم كل شريك حسابه الفعلي فور التعاقد' : 'Live preview — real account issued upon signing' }}</span>
-                    <span class="inline-flex items-center gap-1 text-melk-emerald font-black">
+                    <span class="inline-flex items-center gap-1 text-melk-emerald font-black shrink-0">
                         <span class="w-1.5 h-1.5 rounded-full bg-melk-emerald"></span>
                         <span>{{ $isRtl ? 'مباشر 24/7' : 'Live 24/7' }}</span>
                     </span>
