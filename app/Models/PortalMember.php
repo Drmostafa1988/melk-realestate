@@ -30,6 +30,9 @@ class PortalMember extends Authenticatable
         'password',
         'must_change_password',
         'is_active',
+        'deactivation_reason',
+        'deactivated_at',
+        'deactivated_by',
         'last_login_at',
         'created_by',
     ];
@@ -45,6 +48,7 @@ class PortalMember extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
+            'deactivated_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
     }
@@ -76,6 +80,11 @@ class PortalMember extends Authenticatable
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function deactivator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deactivated_by');
     }
 
     public function memberships(): HasMany

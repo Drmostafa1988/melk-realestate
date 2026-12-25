@@ -11,7 +11,10 @@ use App\Services\MelkMailerService;
 use App\Services\RoleHierarchyGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -55,10 +58,17 @@ final class UserController extends Controller
             ->orderBy('name')
             ->get();
 
+        $counts = [
+            'all' => User::query()->count(),
+            'active' => User::query()->where('is_active', true)->count(),
+            'inactive' => User::query()->where('is_active', false)->count(),
+        ];
+
         return view('admin.users.index', [
             'users' => $users,
             'assignableRoles' => $this->hierarchy->assignableRolesFor($actor),
             'roleLabels' => $roleLabels,
+            'counts' => $counts,
             'filters' => $request->only(['q', 'role', 'status']),
         ]);
     }
@@ -118,39 +128,118 @@ final class UserController extends Controller
         $assignable = $this->hierarchy->assignableRolesFor($actor);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'email' => ['required', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', 'string', Rule::in($assignable)],
             'is_active' => ['nullable', 'boolean'],
             'password' => ['nullable', Password::min(8)->letters()->numbers()],
+        ], [
+            'name.required' => 'يرجى إدخال اسم العضو.',
+            'email.required' => 'يرجى إدخال البريد الإلكتروني.',
+            'email.email' => 'يرجى إدخال بريد إلكتروني صحيح.',
+            'email.unique' => 'هذا البريد الإلكتروني مستخدم بالفعل لحساب آخر.',
+            'password.min' => 'يجب أن تكون كلمة المرور 8 أحرف على الأقل وتحتوي على حروف وأرقام.',
         ]);
 
         $oldRole = $user->getRoleNames()->first();
+        $oldEmail = $user->email;
+        $willBeActive = $request->boolean('is_active', true);
+        $newEmail = mb_strtolower(trim($data['email']));
+        $passwordChanged = ! empty($data['password']);
+        $emailChanged = $newEmail !== mb_strtolower((string) $oldEmail);
+
         $updatePayload = [
-            'name' => $data['name'],
-            'phone' => $data['phone'] ?? null,
-            'is_active' => $request->boolean('is_active', true),
+            'name' => trim($data['name']),
+            'email' => $newEmail,
+            'phone' => ($data['phone'] ?? null) !== null && trim((string) $data['phone']) !== '' ? trim((string) $data['phone']) : null,
+            'is_active' => $willBeActive,
         ];
 
-        if (! empty($data['password'])) {
+        if ($passwordChanged) {
             $updatePayload['password'] = Hash::make($data['password']);
         }
 
-        $user->update($updatePayload);
+        $user->fill($updatePayload);
+        if (! $willBeActive || $passwordChanged || $emailChanged) {
+            $user->setRememberToken(Str::random(60));
+        }
+        $user->save();
         $user->syncRoles([$data['role']]);
 
-        $this->audit->record('user.updated', $user, ['role' => $oldRole], ['role' => $data['role'], 'is_active' => $updatePayload['is_active']], $actor);
+        if (! $willBeActive || $passwordChanged || $emailChanged) {
+            $this->revokeUserSessions($user->id);
+        }
 
-        return back()->with('success', 'تم تحديث بيانات العضو وصلاحياته بنجاح.');
+        $this->audit->record(
+            'user.updated',
+            $user,
+            ['role' => $oldRole, 'email' => $oldEmail],
+            [
+                'role' => $data['role'],
+                'email' => $newEmail,
+                'is_active' => $willBeActive,
+                'password_changed' => $passwordChanged,
+            ],
+            $actor
+        );
+
+        return back()->with('success', 'تم تحديث بيانات العضو وكلمة المرور والصلاحيات بنجاح.');
+    }
+
+    public function toggleStatus(Request $request, User $user): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $this->authorize('update', $user);
+
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $activate = (bool) $data['is_active'];
+
+        $user->forceFill([
+            'is_active' => $activate,
+            'remember_token' => $activate ? $user->remember_token : Str::random(60),
+        ])->save();
+
+        if (! $activate) {
+            $this->revokeUserSessions($user->id);
+        }
+
+        $this->audit->record(
+            $activate ? 'user.activated' : 'user.deactivated',
+            $user,
+            null,
+            ['is_active' => $activate],
+            $actor
+        );
+
+        return back()->with('success', $activate
+            ? "تم تفعيل حساب ({$user->name}) بنجاح."
+            : "تم إيقاف حساب ({$user->name}) وإنهاء جلساته النشطة فوراً.");
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $this->authorize('delete', $user);
 
+        $this->revokeUserSessions($user->id);
         $this->audit->record('user.deleted', $user, ['email' => $user->email]);
         $user->delete();
 
         return back()->with('success', 'تم حذف الحساب بنجاح.');
+    }
+
+    private function revokeUserSessions(int $userId): void
+    {
+        try {
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $userId)->delete();
+            }
+        } catch (\Throwable) {
+            // Non-blocking fallback when session driver is file/array
+        }
     }
 }

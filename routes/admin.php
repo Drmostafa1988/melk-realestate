@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\MarketingController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PortalMemberController;
 use App\Http\Controllers\Admin\PortalUnionController;
+use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\SettingController;
@@ -35,6 +36,13 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
     // Protected Executive Admin Dashboard (auth + active account + explicit permission middleware on EVERY route)
     Route::middleware(['auth:web', 'active.user'])->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+        // Self-Service Account & Security Profile (Super Admin & Every Authenticated Team Member)
+        Route::prefix('profile')->name('profile.')->group(function (): void {
+            Route::get('/', [ProfileController::class, 'edit'])->name('edit');
+            Route::put('/', [ProfileController::class, 'updateProfile'])->name('update');
+            Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password');
+        });
 
         Route::get('/', [DashboardController::class, 'index'])
             ->middleware('permission:dashboard.view')
@@ -124,6 +132,7 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
             Route::get('/members', [PortalMemberController::class, 'index'])->name('members.index');
             Route::post('/members', [PortalMemberController::class, 'store'])->name('members.store');
             Route::put('/members/{member}', [PortalMemberController::class, 'update'])->name('members.update');
+            Route::patch('/members/{member}/toggle-status', [PortalMemberController::class, 'toggleStatus'])->name('members.toggle-status');
             Route::post('/members/{member}/reset-password', [PortalMemberController::class, 'resetPassword'])->name('members.reset-password');
             Route::delete('/members/{member}', [PortalMemberController::class, 'destroy'])->name('members.destroy');
         });
@@ -224,6 +233,7 @@ Route::prefix('admin')->middleware(['admin.ar'])->name('admin.')->group(function
             Route::get('/users', [UserController::class, 'index'])->name('users.index');
             Route::post('/users', [UserController::class, 'store'])->name('users.store');
             Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
             Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
         });
 

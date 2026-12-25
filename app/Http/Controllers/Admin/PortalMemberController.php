@@ -36,14 +36,15 @@ final class PortalMemberController extends Controller
         $status = (string) $request->query('status', '');
 
         $members = PortalMember::query()
-            ->with(['memberships.union.project:id,title,code', 'lead:id,full_name'])
+            ->with(['memberships.union.project:id,title,code', 'lead:id,full_name', 'deactivator:id,name'])
             ->when($q !== '', static function ($query) use ($q): void {
                 $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
                 $query->where(static function ($sub) use ($like): void {
                     $sub->where('name', 'like', $like)
                         ->orWhere('email', 'like', $like)
                         ->orWhere('phone', 'like', $like)
-                        ->orWhere('phone_normalized', 'like', $like);
+                        ->orWhere('phone_normalized', 'like', $like)
+                        ->orWhere('deactivation_reason', 'like', $like);
                 });
             })
             ->when($status === 'active', static fn ($query) => $query->where('is_active', true))
@@ -51,6 +52,12 @@ final class PortalMemberController extends Controller
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
+
+        $counts = [
+            'all' => PortalMember::query()->count(),
+            'active' => PortalMember::query()->where('is_active', true)->count(),
+            'inactive' => PortalMember::query()->where('is_active', false)->count(),
+        ];
 
         $unions = ProjectUnion::query()
             ->with('project:id,title,code')
@@ -61,6 +68,7 @@ final class PortalMemberController extends Controller
         return view('admin.portal.members.index', [
             'members' => $members,
             'unions' => $unions,
+            'counts' => $counts,
             'filters' => ['q' => $q, 'status' => $status],
         ]);
     }
@@ -175,6 +183,16 @@ final class PortalMemberController extends Controller
             'national_id_masked' => ['nullable', 'string', 'max:30'],
             'preferred_locale' => ['required', Rule::in(['ar', 'en'])],
             'is_active' => ['nullable', 'boolean'],
+            'deactivation_reason' => ['nullable', 'string', 'max:1000'],
+            'password' => ['nullable', 'string', 'min:8', 'max:64'],
+            'must_change_password' => ['nullable', 'boolean'],
+            'send_credentials_email' => ['nullable', 'boolean'],
+        ], [
+            'name.required' => 'يرجى إدخال اسم المالك بالكامل.',
+            'email.email' => 'يرجى إدخال بريد إلكتروني صحيح.',
+            'email.unique' => 'البريد الإلكتروني مستخدم بالفعل لحساب مالك آخر.',
+            'phone.required' => 'يرجى إدخال رقم الموبايل.',
+            'password.min' => 'يجب أن تكون كلمة المرور 8 أحرف على الأقل.',
         ]);
 
         $normalized = PortalMember::normalizePhone($data['phone']);
@@ -185,28 +203,120 @@ final class PortalMemberController extends Controller
             return back()->withErrors(['phone' => 'رقم الموبايل مستخدم لحساب مالك آخر.']);
         }
 
-        $member->update([
+        $wasActive = (bool) $member->is_active;
+        $willBeActive = $request->boolean('is_active');
+        $newPlainPassword = isset($data['password']) && trim((string) $data['password']) !== ''
+            ? (string) $data['password']
+            : null;
+        $reason = isset($data['deactivation_reason']) && trim((string) $data['deactivation_reason']) !== ''
+            ? trim((string) $data['deactivation_reason'])
+            : null;
+
+        $payload = [
             'name' => trim($data['name']),
             'email' => ! empty($data['email']) ? mb_strtolower(trim($data['email'])) : null,
             'phone' => trim($data['phone']),
             'phone_normalized' => $normalized,
             'national_id_masked' => ($data['national_id_masked'] ?? null) ?: null,
             'preferred_locale' => $data['preferred_locale'],
-            'is_active' => $request->boolean('is_active'),
+            'is_active' => $willBeActive,
+        ];
+
+        if (! $willBeActive) {
+            $payload['deactivation_reason'] = $reason ?? $member->deactivation_reason;
+            if ($wasActive || $member->deactivated_at === null) {
+                $payload['deactivated_at'] = now();
+                $payload['deactivated_by'] = $request->user()?->id;
+            }
+        } else {
+            $payload['deactivation_reason'] = null;
+            $payload['deactivated_at'] = null;
+            $payload['deactivated_by'] = null;
+        }
+
+        if ($newPlainPassword !== null) {
+            $payload['password'] = $newPlainPassword;
+            $payload['must_change_password'] = $request->boolean('must_change_password', false);
+        }
+
+        $member->fill($payload);
+        if (! $willBeActive || $newPlainPassword !== null) {
+            $member->setRememberToken(Str::random(60));
+        }
+        $member->save();
+
+        $this->audit->record('portal.member.updated', $member, null, [
+            'is_active' => $willBeActive,
+            'password_changed' => $newPlainPassword !== null,
+            'deactivation_reason' => $member->deactivation_reason,
         ]);
 
-        $this->audit->record('portal.member.updated', $member);
+        $redirect = back()->with('success', $newPlainPassword !== null
+            ? 'تم تحديث بيانات حساب المالك وتغيير كلمة المرور بنجاح.'
+            : 'تم تحديث بيانات حساب المالك بنجاح.');
 
-        return back()->with('success', 'تم تحديث بيانات حساب المالك بنجاح.');
+        if ($newPlainPassword !== null) {
+            $unionName = $member->activeMemberships()->with('union')->first()?->union?->union_name_ar ?? 'اتحاد ملاك مِلك';
+            $emailStatus = 'skipped';
+            if ($request->boolean('send_credentials_email') && ! empty($member->email)) {
+                $log = $this->mailer->sendOwnerPortalCredentials($member, $newPlainPassword, $unionName, $request->user());
+                $emailStatus = $log?->status ?? 'skipped';
+            }
+
+            $redirect->with('portal_credentials_flash', $this->buildCredentialsFlash($member, $newPlainPassword, $unionName, $emailStatus));
+        }
+
+        return $redirect;
+    }
+
+    public function toggleStatus(Request $request, PortalMember $member): RedirectResponse
+    {
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+            'deactivation_reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $activate = (bool) $data['is_active'];
+        $reason = isset($data['deactivation_reason']) && trim((string) $data['deactivation_reason']) !== ''
+            ? trim((string) $data['deactivation_reason'])
+            : null;
+
+        if ($activate) {
+            $member->forceFill([
+                'is_active' => true,
+                'deactivation_reason' => null,
+                'deactivated_at' => null,
+                'deactivated_by' => null,
+            ])->save();
+
+            $this->audit->record('portal.member.activated', $member);
+
+            return back()->with('success', "تم تفعيل حساب المالك ({$member->name}) بنجاح ويمكنه الدخول إلى البوابة الآن.");
+        }
+
+        $member->forceFill([
+            'is_active' => false,
+            'deactivation_reason' => $reason,
+            'deactivated_at' => now(),
+            'deactivated_by' => $request->user()?->id,
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $this->audit->record('portal.member.deactivated', $member, null, [
+            'deactivation_reason' => $reason,
+        ]);
+
+        return back()->with('success', "تم إيقاف وحظر حساب المالك ({$member->name}) بنجاح ومنعه من دخول البوابة.");
     }
 
     public function resetPassword(Request $request, PortalMember $member): RedirectResponse
     {
         $plainPassword = 'Melk-'.Str::upper(Str::random(4)).random_int(100, 999);
-        $member->update([
+        $member->forceFill([
             'password' => $plainPassword,
             'must_change_password' => true,
-        ]);
+            'remember_token' => Str::random(60),
+        ])->save();
 
         $unionName = $member->activeMemberships()->with('union')->first()?->union?->union_name_ar ?? 'اتحاد ملاك مِلك';
         $emailStatus = 'skipped';
@@ -224,7 +334,10 @@ final class PortalMemberController extends Controller
 
     public function destroy(PortalMember $member): RedirectResponse
     {
-        $member->update(['is_active' => false]);
+        $member->forceFill([
+            'is_active' => false,
+            'remember_token' => Str::random(60),
+        ])->save();
         $member->delete();
         $this->audit->record('portal.member.deleted', $member);
 
